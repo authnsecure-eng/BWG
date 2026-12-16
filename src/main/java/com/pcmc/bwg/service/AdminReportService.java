@@ -37,7 +37,8 @@ public class AdminReportService {
     private static final Logger log = LoggerFactory.getLogger(AdminReportService.class);
 
     private static final String[] EXPORT_HEADERS = {
-            "BWG ID", "BWG Name", "Contact Person", "Mobile No", "Zone", "Ward", "Category", "Status", "Submitted Date"
+            "BWG ID", "BWG Name", "Contact Person", "Mobile No", "Zone", "Ward", "Category", "Status",
+            "Submitted Date", "Officer", "Agency"
     };
 
     private static final DateTimeFormatter EXPORT_DATE_FORMAT = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
@@ -45,17 +46,20 @@ public class AdminReportService {
     // Character-width estimates per column, used for fixed column sizing instead of
     // Sheet#autoSizeColumn - autoSizeColumn measures every cell's text with AWT Font
     // metrics, which takes 10+ seconds once row counts reach the thousands.
-    private static final int[] EXPORT_COLUMN_WIDTH_CHARS = {16, 30, 22, 14, 18, 12, 28, 12, 18};
+    private static final int[] EXPORT_COLUMN_WIDTH_CHARS = {16, 30, 22, 14, 18, 12, 28, 12, 18, 22, 22};
 
     private final BwgSurveyRepository bwgSurveyRepository;
+    private final AuditService auditService;
 
-    public AdminReportService(BwgSurveyRepository bwgSurveyRepository) {
+    public AdminReportService(BwgSurveyRepository bwgSurveyRepository, AuditService auditService) {
         this.bwgSurveyRepository = bwgSurveyRepository;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
     public PagedResponse<AdminReportResponse> getReports(String search, String zone, String ward, String category,
                                                            String status, LocalDate fromDate, LocalDate toDate,
+                                                           Long officerId, Long agencyId,
                                                            int page, int size) {
         log.info("START getReports page={} size={}", page, size);
         try {
@@ -66,7 +70,7 @@ public class AdminReportService {
                 throw new BadRequestException("size must be greater than zero");
             }
 
-            SurveyFilter filter = buildFilter(search, zone, ward, category, status, fromDate, toDate);
+            SurveyFilter filter = buildFilter(search, zone, ward, category, status, fromDate, toDate, officerId, agencyId);
             Pageable pageable = PageRequest.of(page, size);
             Page<AdminReportResponse> result = bwgSurveyRepository.search(filter, pageable);
             log.info("SUCCESS getReports page={} size={} totalElements={}", page, size, result.getTotalElements());
@@ -96,9 +100,18 @@ public class AdminReportService {
         try {
             SurveyStatus newStatus = parseStatus(request.getStatus());
             BwgSurvey survey = findById(id);
+            SurveyStatus currentStatus = survey.getStatus();
+            if ((currentStatus == SurveyStatus.COMPLETED || currentStatus == SurveyStatus.REJECTED)
+                    && newStatus != currentStatus) {
+                log.warn("Status update rejected, survey {} already in terminal state {} - cannot move to {}",
+                        id, currentStatus, newStatus);
+                throw new BadRequestException(
+                        "Survey is already " + currentStatus + " and cannot be moved to " + newStatus);
+            }
             survey.setStatus(newStatus);
             survey.setUpdatedAt(OffsetDateTime.now());
             survey = bwgSurveyRepository.save(survey);
+            auditService.record("STATUS_CHANGE", "BWG_SURVEY", survey.getId(), currentStatus + " -> " + newStatus);
             log.info("Survey status updated, surveyId: {}, status: {}", survey.getId(), newStatus);
             log.info("SUCCESS updateStatus id={}", id);
             return AdminSurveyDetailResponse.from(survey);
@@ -110,10 +123,10 @@ public class AdminReportService {
 
     @Transactional(readOnly = true)
     public byte[] exportToExcel(String search, String zone, String ward, String category, String status,
-                                 LocalDate fromDate, LocalDate toDate) {
+                                 LocalDate fromDate, LocalDate toDate, Long officerId, Long agencyId) {
         log.info("START exportToExcel");
         try {
-            SurveyFilter filter = buildFilter(search, zone, ward, category, status, fromDate, toDate);
+            SurveyFilter filter = buildFilter(search, zone, ward, category, status, fromDate, toDate, officerId, agencyId);
             List<AdminReportResponse> rows = bwgSurveyRepository.searchForExport(filter);
             byte[] excel = buildWorkbook(rows);
             log.info("SUCCESS exportToExcel rows={} bytes={}", rows.size(), excel.length);
@@ -130,13 +143,13 @@ public class AdminReportService {
     }
 
     private SurveyFilter buildFilter(String search, String zone, String ward, String category, String status,
-                                      LocalDate fromDate, LocalDate toDate) {
+                                      LocalDate fromDate, LocalDate toDate, Long officerId, Long agencyId) {
         SurveyStatus statusFilter = StringUtils.hasText(status) ? parseStatus(status) : null;
         OffsetDateTime fromDateTime = fromDate != null
                 ? fromDate.atStartOfDay(ZoneOffset.UTC).toOffsetDateTime() : null;
         OffsetDateTime toDateTime = toDate != null
                 ? toDate.plusDays(1).atStartOfDay(ZoneOffset.UTC).toOffsetDateTime() : null;
-        return new SurveyFilter(search, zone, ward, category, statusFilter, fromDateTime, toDateTime);
+        return new SurveyFilter(search, zone, ward, category, statusFilter, fromDateTime, toDateTime, officerId, agencyId);
     }
 
     private SurveyStatus parseStatus(String status) {
@@ -173,6 +186,8 @@ public class AdminReportService {
                 row.createCell(6).setCellValue(r.getCategory());
                 row.createCell(7).setCellValue(r.getStatus() != null ? r.getStatus().name() : "");
                 row.createCell(8).setCellValue(r.getSubmittedAt() != null ? EXPORT_DATE_FORMAT.format(r.getSubmittedAt()) : "");
+                row.createCell(9).setCellValue(r.getOfficerName() != null ? r.getOfficerName() : "");
+                row.createCell(10).setCellValue(r.getAgencyName() != null ? r.getAgencyName() : "");
             }
 
             for (int i = 0; i < EXPORT_COLUMN_WIDTH_CHARS.length; i++) {

@@ -45,12 +45,14 @@ public class AdminReportController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) Long officerId,
+            @RequestParam(required = false) Long agencyId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         log.info("START getReports page={} size={}", page, size);
         try {
             ResponseEntity<PagedResponse<AdminReportResponse>> response = ResponseEntity.ok(adminReportService.getReports(
-                    search, zone, ward, category, status, fromDate, toDate, page, size));
+                    search, zone, ward, category, status, fromDate, toDate, officerId, agencyId, page, size));
             log.info("SUCCESS getReports page={} size={}", page, size);
             return response;
         } catch (RuntimeException ex) {
@@ -95,10 +97,12 @@ public class AdminReportController {
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) Long officerId,
+            @RequestParam(required = false) Long agencyId) {
         log.info("START exportSurveys");
         try {
-            byte[] excel = adminReportService.exportToExcel(search, zone, ward, category, status, fromDate, toDate);
+            byte[] excel = adminReportService.exportToExcel(search, zone, ward, category, status, fromDate, toDate, officerId, agencyId);
 
             String filename = "bwg-survey-report-" + DateTimeFormatter.ISO_LOCAL_DATE.format(LocalDate.now()) + ".xlsx";
             HttpHeaders headers = new HttpHeaders();

@@ -1,6 +1,8 @@
 package com.pcmc.bwg.security;
 
 import com.pcmc.bwg.config.FileStorageProperties;
+import com.pcmc.bwg.repository.AdminRepository;
+import com.pcmc.bwg.repository.AppUserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -18,13 +20,19 @@ public class SecurityConfig {
     private final JwtService jwtService;
     private final RestAuthenticationEntryPoint restAuthenticationEntryPoint;
     private final FileStorageProperties fileStorageProperties;
+    private final AdminRepository adminRepository;
+    private final AppUserRepository appUserRepository;
 
     public SecurityConfig(JwtService jwtService,
                            RestAuthenticationEntryPoint restAuthenticationEntryPoint,
-                           FileStorageProperties fileStorageProperties) {
+                           FileStorageProperties fileStorageProperties,
+                           AdminRepository adminRepository,
+                           AppUserRepository appUserRepository) {
         this.jwtService = jwtService;
         this.restAuthenticationEntryPoint = restAuthenticationEntryPoint;
         this.fileStorageProperties = fileStorageProperties;
+        this.adminRepository = adminRepository;
+        this.appUserRepository = appUserRepository;
     }
 
     @Bean
@@ -48,7 +56,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
-                .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new JwtAuthenticationFilter(jwtService, adminRepository, appUserRepository),
+                        UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new RateLimitingFilter(), JwtAuthenticationFilter.class);
 
         return http.build();
     }

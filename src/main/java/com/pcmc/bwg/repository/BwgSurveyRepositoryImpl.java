@@ -4,6 +4,7 @@ import com.pcmc.bwg.dto.dashboard.LabelCount;
 import com.pcmc.bwg.dto.dashboard.WasteSummary;
 import com.pcmc.bwg.dto.dashboard.ZoneWardRow;
 import com.pcmc.bwg.dto.report.AdminReportResponse;
+import com.pcmc.bwg.entity.AppUser;
 import com.pcmc.bwg.entity.BwgSurvey;
 import com.pcmc.bwg.entity.Zone;
 import com.pcmc.bwg.entity.enums.SurveyStatus;
@@ -77,10 +78,12 @@ public class BwgSurveyRepositoryImpl implements BwgSurveyRepositoryCustom {
         Expression<String> bwgName = cb.coalesce(cb.nullif(industryName, ""),
                 cb.coalesce(cb.nullif(organizationName, ""), cb.nullif(establishmentName, "")));
 
+        Expression<String> officerName = cb.coalesce(getOrCreateOfficerJoin(root).get("fullName"), root.get("surveyOfficerName"));
+
         return cb.construct(AdminReportResponse.class,
                 root.get("id"), root.get("applicationNo"), bwgName, root.get("contactPersonName"),
                 root.get("mobileNo"), zoneNameExpression(cb, root), root.get("ward"), root.get("category"),
-                root.get("status"), root.get("submittedAt"));
+                root.get("status"), root.get("submittedAt"), officerName, agencyNameExpression(root));
     }
 
     /**
@@ -149,6 +152,57 @@ public class BwgSurveyRepositoryImpl implements BwgSurveyRepositoryCustom {
     @Override
     public List<LabelCount> countGroupByWard(SurveyFilter filter) {
         return groupByStringField(filter, "ward");
+    }
+
+    @Override
+    public List<LabelCount> countGroupByOfficer(SurveyFilter filter) {
+        return groupByStringField(filter, "surveyOfficerName");
+    }
+
+    @Override
+    public List<LabelCount> countGroupByAgency(SurveyFilter filter) {
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<LabelCount> query = cb.createQuery(LabelCount.class);
+        Root<BwgSurvey> root = query.from(BwgSurvey.class);
+        Expression<String> agencyName = agencyNameExpression(root);
+
+        List<Predicate> predicates = new ArrayList<>(List.of(buildPredicates(cb, root, filter)));
+        predicates.add(cb.isNotNull(agencyName));
+
+        query.select(cb.construct(LabelCount.class, agencyName, cb.count(root)))
+                .where(predicates.toArray(new Predicate[0]))
+                .groupBy(agencyName)
+                .orderBy(cb.desc(cb.count(root)));
+
+        return entityManager.createQuery(query).getResultList();
+    }
+
+    private Expression<String> agencyNameExpression(Root<BwgSurvey> root) {
+        return agencyJoin(root).get("agencyName");
+    }
+
+    // Mirrors getOrCreateZoneJoin: buildPredicates() and the breakdown query's own
+    // select/groupBy run against the same Root, so reuse the existing officer/agency
+    // joins instead of adding duplicates (which would otherwise inflate counts).
+    @SuppressWarnings("unchecked")
+    private Join<BwgSurvey, AppUser> getOrCreateOfficerJoin(Root<BwgSurvey> root) {
+        for (Join<BwgSurvey, ?> join : root.getJoins()) {
+            if ("surveyOfficerRef".equals(join.getAttribute().getName())) {
+                return (Join<BwgSurvey, AppUser>) join;
+            }
+        }
+        return root.join("surveyOfficerRef", JoinType.LEFT);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Join<AppUser, com.pcmc.bwg.entity.Agency> agencyJoin(Root<BwgSurvey> root) {
+        Join<BwgSurvey, AppUser> officerJoin = getOrCreateOfficerJoin(root);
+        for (Join<AppUser, ?> join : officerJoin.getJoins()) {
+            if ("agency".equals(join.getAttribute().getName())) {
+                return (Join<AppUser, com.pcmc.bwg.entity.Agency>) join;
+            }
+        }
+        return officerJoin.join("agency", JoinType.LEFT);
     }
 
     private List<LabelCount> groupByStringField(SurveyFilter filter, String fieldName) {
@@ -234,6 +288,12 @@ public class BwgSurveyRepositoryImpl implements BwgSurveyRepositoryCustom {
         }
         if (filter.toDateTime() != null) {
             predicates.add(cb.lessThan(root.get("submittedAt"), filter.toDateTime()));
+        }
+        if (filter.officerId() != null) {
+            predicates.add(cb.equal(root.get("surveyOfficerId"), filter.officerId()));
+        }
+        if (filter.agencyId() != null) {
+            predicates.add(cb.equal(agencyJoin(root).get("id"), filter.agencyId()));
         }
 
         return predicates.toArray(new Predicate[0]);

@@ -12,11 +12,14 @@ public class DashboardSummaryResponse {
     private final List<LabelCount> zoneBreakdown;
     private final List<LabelCount> wardBreakdown;
     private final List<ZoneWardRow> zoneWardBreakdown;
+    private final List<LabelCount> officerBreakdown;
+    private final List<LabelCount> agencyBreakdown;
     private final WasteSummary wasteSummary;
 
     public DashboardSummaryResponse(long totalApplications, long bwgCount, long approved, long rejected,
                                      List<LabelCount> categoryBreakdown, List<LabelCount> zoneBreakdown,
                                      List<LabelCount> wardBreakdown, List<ZoneWardRow> zoneWardBreakdown,
+                                     List<LabelCount> officerBreakdown, List<LabelCount> agencyBreakdown,
                                      WasteSummary wasteSummary) {
         this.totalApplications = totalApplications;
         this.bwgCount = bwgCount;
@@ -26,6 +29,8 @@ public class DashboardSummaryResponse {
         this.zoneBreakdown = zoneBreakdown;
         this.wardBreakdown = wardBreakdown;
         this.zoneWardBreakdown = zoneWardBreakdown;
+        this.officerBreakdown = officerBreakdown;
+        this.agencyBreakdown = agencyBreakdown;
         this.wasteSummary = wasteSummary;
     }
 
@@ -59,6 +64,14 @@ public class DashboardSummaryResponse {
 
     public List<ZoneWardRow> getZoneWardBreakdown() {
         return zoneWardBreakdown;
+    }
+
+    public List<LabelCount> getOfficerBreakdown() {
+        return officerBreakdown;
+    }
+
+    public List<LabelCount> getAgencyBreakdown() {
+        return agencyBreakdown;
     }
 
     public WasteSummary getWasteSummary() {

@@ -16,10 +16,13 @@ public class AdminReportResponse {
     private String category;
     private SurveyStatus status;
     private OffsetDateTime submittedAt;
+    private String officerName;
+    private String agencyName;
 
     public AdminReportResponse(Long id, String applicationNo, String bwgName, String contactPerson,
                                 String mobileNo, String zone, String ward, String category,
-                                SurveyStatus status, OffsetDateTime submittedAt) {
+                                SurveyStatus status, OffsetDateTime submittedAt,
+                                String officerName, String agencyName) {
         this.id = id;
         this.applicationNo = applicationNo;
         this.bwgName = bwgName;
@@ -30,6 +33,8 @@ public class AdminReportResponse {
         this.category = category;
         this.status = status;
         this.submittedAt = submittedAt;
+        this.officerName = officerName;
+        this.agencyName = agencyName;
     }
 
     public Long getId() {
@@ -70,5 +75,13 @@ public class AdminReportResponse {
 
     public OffsetDateTime getSubmittedAt() {
         return submittedAt;
+    }
+
+    public String getOfficerName() {
+        return officerName;
+    }
+
+    public String getAgencyName() {
+        return agencyName;
     }
 }

@@ -25,6 +25,10 @@ public interface BwgSurveyRepositoryCustom {
 
     List<LabelCount> countGroupByWard(SurveyFilter filter);
 
+    List<LabelCount> countGroupByOfficer(SurveyFilter filter);
+
+    List<LabelCount> countGroupByAgency(SurveyFilter filter);
+
     List<ZoneWardRow> zoneWardBreakdown(SurveyFilter filter);
 
     WasteSummary wasteSummary(SurveyFilter filter);

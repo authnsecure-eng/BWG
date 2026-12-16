@@ -11,6 +11,8 @@ public record SurveyFilter(
         String category,
         SurveyStatus status,
         OffsetDateTime fromDateTime,
-        OffsetDateTime toDateTime
+        OffsetDateTime toDateTime,
+        Long officerId,
+        Long agencyId
 ) {
 }

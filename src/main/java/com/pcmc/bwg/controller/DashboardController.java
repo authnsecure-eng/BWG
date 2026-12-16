@@ -33,11 +33,13 @@ public class DashboardController {
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) Long officerId,
+            @RequestParam(required = false) Long agencyId) {
         log.info("START getSummary");
         try {
-            ResponseEntity<DashboardSummaryResponse> response =
-                    ResponseEntity.ok(dashboardService.getSummary(search, zone, ward, category, status, fromDate, toDate));
+            ResponseEntity<DashboardSummaryResponse> response = ResponseEntity.ok(
+                    dashboardService.getSummary(search, zone, ward, category, status, fromDate, toDate, officerId, agencyId));
             log.info("SUCCESS getSummary");
             return response;
         } catch (RuntimeException ex) {

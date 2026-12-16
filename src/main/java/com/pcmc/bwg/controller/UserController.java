@@ -1,5 +1,6 @@
 package com.pcmc.bwg.controller;
 
+import com.pcmc.bwg.dto.user.UserCreateRequest;
 import com.pcmc.bwg.dto.user.UserResponse;
 import com.pcmc.bwg.dto.user.UserStatusRequest;
 import com.pcmc.bwg.dto.user.UserUpdateRequest;
@@ -26,23 +27,18 @@ public class UserController {
     }
 
     @PostMapping(consumes = "multipart/form-data")
-    public ResponseEntity<UserResponse> create(@RequestParam Long agencyId,
-                                                @RequestParam String fullName,
-                                                @RequestParam String mobileNo,
-                                                @RequestParam String email,
-                                                @RequestParam String aadhaarNo,
-                                                @RequestParam String address,
-                                                @RequestParam String pinCode,
-                                                @RequestParam String password,
+    public ResponseEntity<UserResponse> create(@Valid @ModelAttribute UserCreateRequest request,
                                                 @RequestParam(required = false) MultipartFile photo) {
-        log.info("START create agencyId={} mobileNo={}", agencyId, mobileNo);
+        log.info("START create agencyId={} mobileNo={}", request.getAgencyId(), request.getMobileNo());
         try {
-            var user = userService.create(agencyId, fullName, mobileNo, email, aadhaarNo, address, pinCode, password, photo);
+            var user = userService.create(request.getAgencyId(), request.getFullName(), request.getMobileNo(),
+                    request.getEmail(), request.getAadhaarNo(), request.getAddress(), request.getPinCode(),
+                    request.getPassword(), photo);
             ResponseEntity<UserResponse> response = ResponseEntity.ok(userService.toResponse(user));
-            log.info("SUCCESS create agencyId={} mobileNo={}", agencyId, mobileNo);
+            log.info("SUCCESS create agencyId={} mobileNo={}", request.getAgencyId(), request.getMobileNo());
             return response;
         } catch (RuntimeException ex) {
-            log.error("ERROR create agencyId={} mobileNo={} - {}", agencyId, mobileNo, ex.getMessage(), ex);
+            log.error("ERROR create agencyId={} mobileNo={} - {}", request.getAgencyId(), request.getMobileNo(), ex.getMessage(), ex);
             throw ex;
         }
     }

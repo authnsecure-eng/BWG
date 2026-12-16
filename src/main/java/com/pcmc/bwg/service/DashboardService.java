@@ -34,10 +34,11 @@ public class DashboardService {
 
     @Transactional(readOnly = true)
     public DashboardSummaryResponse getSummary(String search, String zone, String ward, String category,
-                                                String status, LocalDate fromDate, LocalDate toDate) {
+                                                String status, LocalDate fromDate, LocalDate toDate,
+                                                Long officerId, Long agencyId) {
         log.info("START getSummary");
         try {
-            SurveyFilter filter = buildFilter(search, zone, ward, category, status, fromDate, toDate);
+            SurveyFilter filter = buildFilter(search, zone, ward, category, status, fromDate, toDate, officerId, agencyId);
 
             Map<SurveyStatus, Long> statusCounts = bwgSurveyRepository.countByStatus(filter);
             long total = statusCounts.values().stream().mapToLong(Long::longValue).sum();
@@ -49,11 +50,13 @@ public class DashboardService {
             List<LabelCount> wardBreakdown = bwgSurveyRepository.countGroupByWard(filter).stream()
                     .limit(TOP_WARDS_LIMIT)
                     .toList();
+            List<LabelCount> officerBreakdown = bwgSurveyRepository.countGroupByOfficer(filter);
+            List<LabelCount> agencyBreakdown = bwgSurveyRepository.countGroupByAgency(filter);
             WasteSummary wasteSummary = bwgSurveyRepository.wasteSummary(filter);
 
             DashboardSummaryResponse response = new DashboardSummaryResponse(total, total, approved, rejected,
                     categoryBreakdown, zoneBreakdown, wardBreakdown, bwgSurveyRepository.zoneWardBreakdown(filter),
-                    wasteSummary);
+                    officerBreakdown, agencyBreakdown, wasteSummary);
             log.info("SUCCESS getSummary total={}", total);
             return response;
         } catch (RuntimeException ex) {
@@ -63,13 +66,13 @@ public class DashboardService {
     }
 
     private SurveyFilter buildFilter(String search, String zone, String ward, String category, String status,
-                                      LocalDate fromDate, LocalDate toDate) {
+                                      LocalDate fromDate, LocalDate toDate, Long officerId, Long agencyId) {
         SurveyStatus statusFilter = StringUtils.hasText(status) ? parseStatus(status) : null;
         OffsetDateTime fromDateTime = fromDate != null
                 ? fromDate.atStartOfDay(ZoneOffset.UTC).toOffsetDateTime() : null;
         OffsetDateTime toDateTime = toDate != null
                 ? toDate.plusDays(1).atStartOfDay(ZoneOffset.UTC).toOffsetDateTime() : null;
-        return new SurveyFilter(search, zone, ward, category, statusFilter, fromDateTime, toDateTime);
+        return new SurveyFilter(search, zone, ward, category, statusFilter, fromDateTime, toDateTime, officerId, agencyId);
     }
 
     private SurveyStatus parseStatus(String status) {

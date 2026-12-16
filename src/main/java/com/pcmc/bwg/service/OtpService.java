@@ -49,22 +49,30 @@ public class OtpService {
                 throw new ConflictException("Mobile number is already verified");
             }
 
-            String otp = generateOtp();
+            // Reuse (and apply the same cooldown/resend-limit rules to) any existing,
+            // not-yet-verified OTP record for this user instead of always inserting a
+            // fresh row with counters reset to zero - otherwise calling /send again is
+            // an unlimited way to dodge the resend cooldown and reset attemptCount
+            // before every brute-force guess against /verify.
+            var existing = otpVerificationRepository
+                    .findFirstByUserIdAndPurposeOrderByCreatedAtDesc(user.getId(), OtpPurpose.MOBILE_VERIFICATION)
+                    .filter(r -> !r.isVerified());
+            if (existing.isPresent()) {
+                String otp = issueOtp(existing.get(), true);
+                log.info("SUCCESS send (reused pending record) mobileNo={}", mobileNo);
+                return new OtpResponse("OTP sent successfully", otpProperties.getExpiryMinutes(), otpInResponse(otp));
+            }
+
             OtpVerification record = new OtpVerification();
             record.setUser(user);
             record.setPurpose(OtpPurpose.MOBILE_VERIFICATION);
-            record.setOtpHash(passwordEncoder.encode(otp));
-            record.setExpiresAt(LocalDateTime.now().plusMinutes(otpProperties.getExpiryMinutes()));
-            record.setLastSentAt(LocalDateTime.now());
             record.setAttemptCount(0);
             record.setResendCount(0);
             record.setVerified(false);
-            otpVerificationRepository.save(record);
+            String otp = issueOtp(record, false);
 
-            log.info("OTP sent for userId: {}, purpose: {}, otp: {}", user.getId(), OtpPurpose.MOBILE_VERIFICATION, otp);
             log.info("SUCCESS send mobileNo={}", mobileNo);
-
-            return new OtpResponse("OTP sent successfully", otpProperties.getExpiryMinutes(), otp);
+            return new OtpResponse("OTP sent successfully", otpProperties.getExpiryMinutes(), otpInResponse(otp));
         } catch (RuntimeException ex) {
             log.error("ERROR send mobileNo={} - {}", mobileNo, ex.getMessage(), ex);
             throw ex;
@@ -90,35 +98,52 @@ public class OtpService {
                 throw new ConflictException("Mobile number is already verified");
             }
 
-            long secondsSinceLastSend = Duration.between(record.getLastSentAt(), LocalDateTime.now()).getSeconds();
-            if (secondsSinceLastSend < otpProperties.getResendCooldownSeconds()) {
-                long wait = otpProperties.getResendCooldownSeconds() - secondsSinceLastSend;
-                log.warn("OTP resend rejected, cooldown active for userId: {}, waitSeconds: {}", user.getId(), wait);
-                throw new BadRequestException("Please wait " + wait + " seconds before requesting another OTP");
-            }
+            String otp = issueOtp(record, true);
 
-            if (record.getResendCount() >= otpProperties.getMaxResend()) {
-                log.warn("OTP resend rejected, max resend attempts reached for userId: {}", user.getId());
-                throw new BadRequestException("Maximum OTP resend attempts reached");
-            }
-
-            String otp = generateOtp();
-            record.setOtpHash(passwordEncoder.encode(otp));
-            record.setExpiresAt(LocalDateTime.now().plusMinutes(otpProperties.getExpiryMinutes()));
-            record.setLastSentAt(LocalDateTime.now());
-            record.setResendCount(record.getResendCount() + 1);
-            record.setAttemptCount(0);
-            otpVerificationRepository.save(record);
-
-            log.info("OTP resent for userId: {}, purpose: {}, resendCount: {}, otp: {}", user.getId(),
-                    OtpPurpose.MOBILE_VERIFICATION, record.getResendCount(), otp);
             log.info("SUCCESS resend mobileNo={}", mobileNo);
-
-            return new OtpResponse("OTP resent successfully", otpProperties.getExpiryMinutes(), otp);
+            return new OtpResponse("OTP resent successfully", otpProperties.getExpiryMinutes(), otpInResponse(otp));
         } catch (RuntimeException ex) {
             log.error("ERROR resend mobileNo={} - {}", mobileNo, ex.getMessage(), ex);
             throw ex;
         }
+    }
+
+    /**
+     * Generates a fresh OTP and stores it on the given record, enforcing the
+     * cooldown/max-resend limits whenever enforceResendRules is true (i.e.
+     * whenever a record already existed - both resend() and send()'s reuse
+     * path go through here, so neither can be used to bypass the other's
+     * limits).
+     */
+    private String issueOtp(OtpVerification record, boolean enforceResendRules) {
+        Long userId = record.getUser().getId();
+        if (enforceResendRules) {
+            long secondsSinceLastSend = Duration.between(record.getLastSentAt(), LocalDateTime.now()).getSeconds();
+            if (secondsSinceLastSend < otpProperties.getResendCooldownSeconds()) {
+                long wait = otpProperties.getResendCooldownSeconds() - secondsSinceLastSend;
+                log.warn("OTP send/resend rejected, cooldown active for userId: {}, waitSeconds: {}", userId, wait);
+                throw new BadRequestException("Please wait " + wait + " seconds before requesting another OTP");
+            }
+            if (record.getResendCount() >= otpProperties.getMaxResend()) {
+                log.warn("OTP send/resend rejected, max resend attempts reached for userId: {}", userId);
+                throw new BadRequestException("Maximum OTP resend attempts reached");
+            }
+            record.setResendCount(record.getResendCount() + 1);
+        }
+
+        String otp = generateOtp();
+        record.setOtpHash(passwordEncoder.encode(otp));
+        record.setExpiresAt(LocalDateTime.now().plusMinutes(otpProperties.getExpiryMinutes()));
+        record.setLastSentAt(LocalDateTime.now());
+        record.setAttemptCount(0);
+        otpVerificationRepository.save(record);
+
+        log.info("OTP issued for userId: {}, purpose: {}, resendCount: {}", userId, record.getPurpose(), record.getResendCount());
+        return otp;
+    }
+
+    private String otpInResponse(String otp) {
+        return otpProperties.isIncludeOtpInResponse() ? otp : null;
     }
 
     @Transactional

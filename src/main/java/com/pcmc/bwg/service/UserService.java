@@ -30,15 +30,17 @@ public class UserService {
     private final AadhaarService aadhaarService;
     private final FileStorageService fileStorageService;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
 
     public UserService(AppUserRepository appUserRepository, AgencyRepository agencyRepository,
                         AadhaarService aadhaarService, FileStorageService fileStorageService,
-                        PasswordEncoder passwordEncoder) {
+                        PasswordEncoder passwordEncoder, AuditService auditService) {
         this.appUserRepository = appUserRepository;
         this.agencyRepository = agencyRepository;
         this.aadhaarService = aadhaarService;
         this.fileStorageService = fileStorageService;
         this.passwordEncoder = passwordEncoder;
+        this.auditService = auditService;
     }
 
     @Transactional
@@ -59,6 +61,10 @@ public class UserService {
             }
 
             String aadhaarHash = aadhaarService.hash(aadhaarNo);
+            if (appUserRepository.existsByAadhaarNoHash(aadhaarHash)) {
+                log.warn("User creation rejected, duplicate Aadhaar for agencyId: {}", agencyId);
+                throw new ConflictException("A user with this Aadhaar number already exists");
+            }
 
             AppUser user = new AppUser();
             user.setAgency(agency);
@@ -76,6 +82,7 @@ public class UserService {
             user.setPhotoPath(fileStorageService.store(photo));
 
             user = appUserRepository.save(user);
+            auditService.record("CREATE", "APP_USER", user.getId(), "Created officer " + user.getFullName());
 
             log.info("User created successfully, userId: {}", user.getId());
             log.info("SUCCESS create agencyId={} userId={}", agencyId, user.getId());
@@ -165,8 +172,10 @@ public class UserService {
                 log.warn("User activation rejected, verification incomplete for userId: {}", id);
                 throw new BadRequestException("User must complete mobile verification before activation");
             }
+            UserStatus previousStatus = user.getStatus();
             user.setStatus(status);
             user = appUserRepository.save(user);
+            auditService.record("STATUS_CHANGE", "APP_USER", user.getId(), previousStatus + " -> " + status);
 
             log.info("User status updated, userId: {}, status: {}", user.getId(), status);
             log.info("SUCCESS updateStatus id={}", id);

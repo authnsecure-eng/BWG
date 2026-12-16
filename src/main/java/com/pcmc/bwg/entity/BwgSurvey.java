@@ -204,6 +204,13 @@ public class BwgSurvey {
     @Column(name = "survey_officer_id")
     private Long surveyOfficerId;
 
+    // Read-only join to the officer account (shared "users" table) so reports can
+    // group/filter by the officer's current agency - surveyOfficerId above stays
+    // the plain column SurveyIngestService writes; this never gets written to.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "survey_officer_id", insertable = false, updatable = false)
+    private AppUser surveyOfficerRef;
+
     @Column(name = "survey_officer_name", length = 150)
     private String surveyOfficerName;
 
@@ -449,6 +456,10 @@ public class BwgSurvey {
 
     public Long getSurveyOfficerId() {
         return surveyOfficerId;
+    }
+
+    public AppUser getSurveyOfficerRef() {
+        return surveyOfficerRef;
     }
 
     public String getSurveyOfficerName() {

@@ -10,6 +10,7 @@ public class OtpProperties {
     private int maxAttempts;
     private int maxResend;
     private int resendCooldownSeconds;
+    private boolean includeOtpInResponse;
 
     public int getLength() {
         return length;
@@ -49,5 +50,13 @@ public class OtpProperties {
 
     public void setResendCooldownSeconds(int resendCooldownSeconds) {
         this.resendCooldownSeconds = resendCooldownSeconds;
+    }
+
+    public boolean isIncludeOtpInResponse() {
+        return includeOtpInResponse;
+    }
+
+    public void setIncludeOtpInResponse(boolean includeOtpInResponse) {
+        this.includeOtpInResponse = includeOtpInResponse;
     }
 }
