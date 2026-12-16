@@ -36,6 +36,15 @@ spring:
     # a database that already has bwg_survey, and only actually do work on a
     # brand-new, empty database.
     out-of-order: true
+    # A past deploy mix-up ran two of the MOBILE backend's own migrations
+    # (versions 11 and 12) against this database using THIS app's Flyway
+    # history table, so they're recorded as "applied" here with no
+    # corresponding file in this app's own db/migration folder. Without this,
+    # Flyway's validate step fails every startup with "applied migration not
+    # resolved locally" for those two versions. They were idempotent/safe
+    # no-ops on the shared schema either way - this just stops Flyway from
+    # treating their absence from this app's migrations as an error.
+    ignore-migration-patterns: "*:missing"
 
   servlet:
     multipart:
