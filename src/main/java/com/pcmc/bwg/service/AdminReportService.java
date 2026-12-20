@@ -50,10 +50,13 @@ public class AdminReportService {
 
     private final BwgSurveyRepository bwgSurveyRepository;
     private final AuditService auditService;
+    private final MobileBridgeClient mobileBridgeClient;
 
-    public AdminReportService(BwgSurveyRepository bwgSurveyRepository, AuditService auditService) {
+    public AdminReportService(BwgSurveyRepository bwgSurveyRepository, AuditService auditService,
+                               MobileBridgeClient mobileBridgeClient) {
         this.bwgSurveyRepository = bwgSurveyRepository;
         this.auditService = auditService;
+        this.mobileBridgeClient = mobileBridgeClient;
     }
 
     @Transactional(readOnly = true)
@@ -112,6 +115,7 @@ public class AdminReportService {
             survey.setUpdatedAt(OffsetDateTime.now());
             survey = bwgSurveyRepository.save(survey);
             auditService.record("STATUS_CHANGE", "BWG_SURVEY", survey.getId(), currentStatus + " -> " + newStatus);
+            mobileBridgeClient.pushStatusUpdate(survey.getMobileSurveyId(), toMobileStatus(newStatus));
             log.info("Survey status updated, surveyId: {}, status: {}", survey.getId(), newStatus);
             log.info("SUCCESS updateStatus id={}", id);
             return AdminSurveyDetailResponse.from(survey);
@@ -150,6 +154,16 @@ public class AdminReportService {
         OffsetDateTime toDateTime = toDate != null
                 ? toDate.plusDays(1).atStartOfDay(ZoneOffset.UTC).toOffsetDateTime() : null;
         return new SurveyFilter(search, zone, ward, category, statusFilter, fromDateTime, toDateTime, officerId, agencyId);
+    }
+
+    /** Maps admin's SUBMITTED/COMPLETED/REJECTED to the lowercase status the
+     *  mobile backend's own Survey.status column uses. */
+    private String toMobileStatus(SurveyStatus status) {
+        return switch (status) {
+            case COMPLETED -> "approved";
+            case REJECTED -> "rejected";
+            case SUBMITTED -> "pending";
+        };
     }
 
     private SurveyStatus parseStatus(String status) {
