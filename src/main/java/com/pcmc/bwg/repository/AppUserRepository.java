@@ -14,6 +14,9 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 
     Optional<AppUser> findByEmail(String email);
 
+    Optional<AppUser> findByFullNameIgnoreCaseAndEmailIgnoreCaseAndMobileNo(
+            String fullName, String email, String mobileNo);
+
     boolean existsByMobileNo(String mobileNo);
 
     boolean existsByEmail(String email);
