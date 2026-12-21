@@ -38,7 +38,8 @@ public class AdminReportService {
 
     private static final String[] EXPORT_HEADERS = {
             "BWG ID", "BWG Name", "Contact Person", "Mobile No", "Zone", "Ward", "Category", "Status",
-            "Submitted Date", "Officer", "Agency"
+            "Submitted Date", "Officer", "Agency", "Total Waste (kg/day)", "Segregated at Source",
+            "Dry Waste Channelized To", "CPCB Ack. No."
     };
 
     private static final DateTimeFormatter EXPORT_DATE_FORMAT = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
@@ -46,7 +47,7 @@ public class AdminReportService {
     // Character-width estimates per column, used for fixed column sizing instead of
     // Sheet#autoSizeColumn - autoSizeColumn measures every cell's text with AWT Font
     // metrics, which takes 10+ seconds once row counts reach the thousands.
-    private static final int[] EXPORT_COLUMN_WIDTH_CHARS = {16, 30, 22, 14, 18, 12, 28, 12, 18, 22, 22};
+    private static final int[] EXPORT_COLUMN_WIDTH_CHARS = {16, 30, 22, 14, 18, 12, 28, 12, 18, 22, 22, 18, 18, 24, 18};
 
     private final BwgSurveyRepository bwgSurveyRepository;
     private final AuditService auditService;
@@ -202,6 +203,10 @@ public class AdminReportService {
                 row.createCell(8).setCellValue(r.getSubmittedAt() != null ? EXPORT_DATE_FORMAT.format(r.getSubmittedAt()) : "");
                 row.createCell(9).setCellValue(r.getOfficerName() != null ? r.getOfficerName() : "");
                 row.createCell(10).setCellValue(r.getAgencyName() != null ? r.getAgencyName() : "");
+                row.createCell(11).setCellValue(r.getTotalWasteKgDay() != null ? r.getTotalWasteKgDay().doubleValue() : 0);
+                row.createCell(12).setCellValue(r.getWasteSegregatedAtSource() != null ? r.getWasteSegregatedAtSource() : "");
+                row.createCell(13).setCellValue(r.getDryWasteChannelizedTo() != null ? r.getDryWasteChannelizedTo() : "");
+                row.createCell(14).setCellValue(r.getCpcbAckNumber() != null ? r.getCpcbAckNumber() : "");
             }
 
             for (int i = 0; i < EXPORT_COLUMN_WIDTH_CHARS.length; i++) {

@@ -83,7 +83,9 @@ public class BwgSurveyRepositoryImpl implements BwgSurveyRepositoryCustom {
         return cb.construct(AdminReportResponse.class,
                 root.get("id"), root.get("applicationNo"), bwgName, root.get("contactPersonName"),
                 root.get("mobileNo"), zoneNameExpression(cb, root), root.get("ward"), root.get("category"),
-                root.get("status"), root.get("submittedAt"), officerName, agencyNameExpression(root));
+                root.get("status"), root.get("submittedAt"), officerName, agencyNameExpression(root),
+                root.get("totalWasteKgDay"), root.get("wasteSegregatedAtSource"),
+                root.get("dryWasteChannelizedTo"), root.get("cpcbAckNumber"));
     }
 
     /**

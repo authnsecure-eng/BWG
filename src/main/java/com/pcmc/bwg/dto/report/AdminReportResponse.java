@@ -2,6 +2,7 @@ package com.pcmc.bwg.dto.report;
 
 import com.pcmc.bwg.entity.enums.SurveyStatus;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
 public class AdminReportResponse {
@@ -18,11 +19,17 @@ public class AdminReportResponse {
     private OffsetDateTime submittedAt;
     private String officerName;
     private String agencyName;
+    private BigDecimal totalWasteKgDay;
+    private String wasteSegregatedAtSource;
+    private String dryWasteChannelizedTo;
+    private String cpcbAckNumber;
 
     public AdminReportResponse(Long id, String applicationNo, String bwgName, String contactPerson,
                                 String mobileNo, String zone, String ward, String category,
                                 SurveyStatus status, OffsetDateTime submittedAt,
-                                String officerName, String agencyName) {
+                                String officerName, String agencyName, BigDecimal totalWasteKgDay,
+                                String wasteSegregatedAtSource, String dryWasteChannelizedTo,
+                                String cpcbAckNumber) {
         this.id = id;
         this.applicationNo = applicationNo;
         this.bwgName = bwgName;
@@ -35,6 +42,10 @@ public class AdminReportResponse {
         this.submittedAt = submittedAt;
         this.officerName = officerName;
         this.agencyName = agencyName;
+        this.totalWasteKgDay = totalWasteKgDay;
+        this.wasteSegregatedAtSource = wasteSegregatedAtSource;
+        this.dryWasteChannelizedTo = dryWasteChannelizedTo;
+        this.cpcbAckNumber = cpcbAckNumber;
     }
 
     public Long getId() {
@@ -83,5 +94,21 @@ public class AdminReportResponse {
 
     public String getAgencyName() {
         return agencyName;
+    }
+
+    public BigDecimal getTotalWasteKgDay() {
+        return totalWasteKgDay;
+    }
+
+    public String getWasteSegregatedAtSource() {
+        return wasteSegregatedAtSource;
+    }
+
+    public String getDryWasteChannelizedTo() {
+        return dryWasteChannelizedTo;
+    }
+
+    public String getCpcbAckNumber() {
+        return cpcbAckNumber;
     }
 }
