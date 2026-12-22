@@ -30,14 +30,16 @@ public class OfficerForgotPasswordService {
     private final AppUserRepository appUserRepository;
     private final OtpVerificationRepository otpVerificationRepository;
     private final PasswordEncoder passwordEncoder;
+    private final SmsService smsService;
 
     public OfficerForgotPasswordService(OtpProperties otpProperties, AppUserRepository appUserRepository,
                                          OtpVerificationRepository otpVerificationRepository,
-                                         PasswordEncoder passwordEncoder) {
+                                         PasswordEncoder passwordEncoder, SmsService smsService) {
         this.otpProperties = otpProperties;
         this.appUserRepository = appUserRepository;
         this.otpVerificationRepository = otpVerificationRepository;
         this.passwordEncoder = passwordEncoder;
+        this.smsService = smsService;
     }
 
     @Transactional
@@ -164,6 +166,7 @@ public class OfficerForgotPasswordService {
         record.setAttemptCount(0);
         otpVerificationRepository.save(record);
 
+        smsService.sendOtp(record.getUser().getMobileNo(), otp);
         log.info("Officer password-reset OTP issued for userId: {}, resendCount: {}", userId, record.getResendCount());
         return otp;
     }

@@ -69,6 +69,10 @@ app:
     # where there is no real SMS gateway to receive it from.
     include-otp-in-response: ${OTP_INCLUDE_IN_RESPONSE:false}
 
+  sms:
+    enabled: ${SMS_ENABLED:false}
+    fast2sms-api-key: ${FAST2SMS_API_KEY:}
+
   aadhaar:
     encryption-key: ${AADHAAR_ENCRYPTION_KEY:CHANGE_ME_16B_KEY}
 

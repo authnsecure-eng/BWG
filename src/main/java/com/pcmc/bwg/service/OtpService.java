@@ -30,13 +30,16 @@ public class OtpService {
     private final AppUserRepository appUserRepository;
     private final OtpVerificationRepository otpVerificationRepository;
     private final PasswordEncoder passwordEncoder;
+    private final SmsService smsService;
 
     public OtpService(OtpProperties otpProperties, AppUserRepository appUserRepository,
-                       OtpVerificationRepository otpVerificationRepository, PasswordEncoder passwordEncoder) {
+                       OtpVerificationRepository otpVerificationRepository, PasswordEncoder passwordEncoder,
+                       SmsService smsService) {
         this.otpProperties = otpProperties;
         this.appUserRepository = appUserRepository;
         this.otpVerificationRepository = otpVerificationRepository;
         this.passwordEncoder = passwordEncoder;
+        this.smsService = smsService;
     }
 
     @Transactional
@@ -138,6 +141,7 @@ public class OtpService {
         record.setAttemptCount(0);
         otpVerificationRepository.save(record);
 
+        smsService.sendOtp(record.getUser().getMobileNo(), otp);
         log.info("OTP issued for userId: {}, purpose: {}, resendCount: {}", userId, record.getPurpose(), record.getResendCount());
         return otp;
     }

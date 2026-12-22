@@ -29,14 +29,16 @@ public class AdminForgotPasswordService {
     private final AdminRepository adminRepository;
     private final AdminPasswordResetOtpRepository otpRepository;
     private final PasswordEncoder passwordEncoder;
+    private final SmsService smsService;
 
     public AdminForgotPasswordService(OtpProperties otpProperties, AdminRepository adminRepository,
                                        AdminPasswordResetOtpRepository otpRepository,
-                                       PasswordEncoder passwordEncoder) {
+                                       PasswordEncoder passwordEncoder, SmsService smsService) {
         this.otpProperties = otpProperties;
         this.adminRepository = adminRepository;
         this.otpRepository = otpRepository;
         this.passwordEncoder = passwordEncoder;
+        this.smsService = smsService;
     }
 
     @Transactional
@@ -165,6 +167,7 @@ public class AdminForgotPasswordService {
         record.setAttemptCount(0);
         otpRepository.save(record);
 
+        smsService.sendOtp(record.getAdmin().getMobileNo(), otp);
         log.info("Admin password-reset OTP issued for adminId: {}, resendCount: {}", adminId, record.getResendCount());
         return otp;
     }
