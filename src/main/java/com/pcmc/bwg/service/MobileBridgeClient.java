@@ -2,10 +2,16 @@ package com.pcmc.bwg.service;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Tuple;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Reverse direction of the mobile backend's AdminBridgeClient: when admin
@@ -51,6 +57,34 @@ public class MobileBridgeClient {
             // Best-effort: an admin status update must never fail or roll back
             // because the shared "surveys" table happens to be unreachable.
             log.error("Failed to update mobile survey status for mobileSurveyId={}", mobileSurveyId, ex);
+        }
+    }
+
+    /**
+     * Reads the officer-side waste-visit progress ("pending" until 3
+     * waste-visit entries are completed, then "approved") straight from the
+     * mobile backend's own "surveys" table for display in the admin Reports
+     * screen - best-effort, same reasoning as pushStatusUpdate: a lookup
+     * failure here must never break the Reports page.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, String> getVisitStatuses(Collection<String> mobileSurveyIds) {
+        if (mobileSurveyIds == null || mobileSurveyIds.isEmpty()) {
+            return Map.of();
+        }
+        try {
+            List<Tuple> rows = entityManager.createNativeQuery(
+                            "SELECT id, status FROM surveys WHERE id IN (:ids)", Tuple.class)
+                    .setParameter("ids", mobileSurveyIds)
+                    .getResultList();
+            Map<String, String> result = new HashMap<>();
+            for (Tuple row : rows) {
+                result.put((String) row.get(0), (String) row.get(1));
+            }
+            return result;
+        } catch (RuntimeException ex) {
+            log.error("Failed to read mobile visit statuses for {} survey id(s)", mobileSurveyIds.size(), ex);
+            return Map.of();
         }
     }
 }

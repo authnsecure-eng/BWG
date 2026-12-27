@@ -23,13 +23,18 @@ public class AdminReportResponse {
     private String wasteSegregatedAtSource;
     private String dryWasteChannelizedTo;
     private String cpcbAckNumber;
+    private String mobileSurveyId;
+    // Officer-side waste-visit progress ("pending"/"approved"), read from the
+    // mobile backend's own "surveys" table and set after construction - see
+    // AdminReportService. Null for surveys entered directly in the admin panel.
+    private String visitStatus;
 
     public AdminReportResponse(Long id, String applicationNo, String bwgName, String contactPerson,
                                 String mobileNo, String zone, String ward, String category,
                                 SurveyStatus status, OffsetDateTime submittedAt,
                                 String officerName, String agencyName, BigDecimal totalWasteKgDay,
                                 String wasteSegregatedAtSource, String dryWasteChannelizedTo,
-                                String cpcbAckNumber) {
+                                String cpcbAckNumber, String mobileSurveyId) {
         this.id = id;
         this.applicationNo = applicationNo;
         this.bwgName = bwgName;
@@ -46,6 +51,7 @@ public class AdminReportResponse {
         this.wasteSegregatedAtSource = wasteSegregatedAtSource;
         this.dryWasteChannelizedTo = dryWasteChannelizedTo;
         this.cpcbAckNumber = cpcbAckNumber;
+        this.mobileSurveyId = mobileSurveyId;
     }
 
     public Long getId() {
@@ -110,5 +116,17 @@ public class AdminReportResponse {
 
     public String getCpcbAckNumber() {
         return cpcbAckNumber;
+    }
+
+    public String getMobileSurveyId() {
+        return mobileSurveyId;
+    }
+
+    public String getVisitStatus() {
+        return visitStatus;
+    }
+
+    public void setVisitStatus(String visitStatus) {
+        this.visitStatus = visitStatus;
     }
 }

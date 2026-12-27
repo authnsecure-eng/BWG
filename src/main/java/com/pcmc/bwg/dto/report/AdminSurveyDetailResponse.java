@@ -119,6 +119,11 @@ public class AdminSurveyDetailResponse {
     // mobile app - see SurveyIngestService / V9 & V10 migrations. Null for
     // surveys entered directly in the admin panel.)
     private String mobileSurveyId;
+    // Officer-side waste-visit progress ("pending" until 3 waste-visit entries
+    // are completed, then "approved") - read from the mobile backend's own
+    // "surveys" table (shared physical DB) and set after construction, since
+    // it isn't a column on this entity. Null until AdminReportService populates it.
+    private String visitStatus;
     private String zoneNameSnapshot;
     private String ward;
     private String electoralWardName;
@@ -633,6 +638,10 @@ public class AdminSurveyDetailResponse {
     }
 
     public String getMobileSurveyId() { return mobileSurveyId; }
+
+    public String getVisitStatus() { return visitStatus; }
+
+    public void setVisitStatus(String visitStatus) { this.visitStatus = visitStatus; }
 
     public String getZoneNameSnapshot() { return zoneNameSnapshot; }
 

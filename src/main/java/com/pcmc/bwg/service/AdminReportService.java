@@ -30,6 +30,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class AdminReportService {
@@ -77,6 +78,7 @@ public class AdminReportService {
             SurveyFilter filter = buildFilter(search, zone, ward, category, status, fromDate, toDate, officerId, agencyId);
             Pageable pageable = PageRequest.of(page, size);
             Page<AdminReportResponse> result = bwgSurveyRepository.search(filter, pageable);
+            applyVisitStatuses(result.getContent());
             log.info("SUCCESS getReports page={} size={} totalElements={}", page, size, result.getTotalElements());
             return PagedResponse.of(result);
         } catch (RuntimeException ex) {
@@ -90,6 +92,11 @@ public class AdminReportService {
         log.info("START getSurveyDetail id={}", id);
         try {
             AdminSurveyDetailResponse response = AdminSurveyDetailResponse.from(findById(id));
+            if (StringUtils.hasText(response.getMobileSurveyId())) {
+                response.setVisitStatus(
+                        mobileBridgeClient.getVisitStatuses(List.of(response.getMobileSurveyId()))
+                                .get(response.getMobileSurveyId()));
+            }
             log.info("SUCCESS getSurveyDetail id={}", id);
             return response;
         } catch (RuntimeException ex) {
@@ -139,6 +146,24 @@ public class AdminReportService {
         } catch (RuntimeException ex) {
             log.error("ERROR exportToExcel - {}", ex.getMessage(), ex);
             throw ex;
+        }
+    }
+
+    /** Batch-populates visitStatus on a page of rows in a single lookup, instead
+     *  of one query per row. */
+    private void applyVisitStatuses(List<AdminReportResponse> rows) {
+        List<String> mobileSurveyIds = rows.stream()
+                .map(AdminReportResponse::getMobileSurveyId)
+                .filter(StringUtils::hasText)
+                .toList();
+        if (mobileSurveyIds.isEmpty()) {
+            return;
+        }
+        Map<String, String> statuses = mobileBridgeClient.getVisitStatuses(mobileSurveyIds);
+        for (AdminReportResponse row : rows) {
+            if (StringUtils.hasText(row.getMobileSurveyId())) {
+                row.setVisitStatus(statuses.get(row.getMobileSurveyId()));
+            }
         }
     }
 
