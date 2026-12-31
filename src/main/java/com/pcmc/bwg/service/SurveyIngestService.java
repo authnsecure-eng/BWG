@@ -134,7 +134,6 @@ public class SurveyIngestService {
         survey.setProcessingDestination(req.getProcessingDestination());
         survey.setPrivateVendorDetails(req.getPrivateVendorDetails());
         survey.setHasBiogasPlant(req.getHasBiogasPlant() != null ? req.getHasBiogasPlant() : Boolean.FALSE);
-        survey.setOnsiteProcessingAvailable(req.getHasBiogasPlant());
         survey.setProcessingMethod(req.getProcessingMethod());
         survey.setBiogasCapacity(req.getBiogasCapacity());
         survey.setBiogasCapacityUnit(req.getBiogasCapacityUnit());
